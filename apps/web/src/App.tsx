@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { OpeningCover } from './components/OpeningCover';
 import { ThemeEngine } from './components/ThemeEngine';
-import { CoupleLayout } from './components/DynamicLayouts';
 import { THEME_REGISTRY } from './components/ThemeRegistry';
 import { InvitationContent } from './components/InvitationContent';
 import { AudioPlayer } from './components/AudioPlayer';
@@ -66,6 +65,7 @@ export default function App() {
             coupleName={coupleName}
             eventConfig={defaultEventConfig}
             apiBaseUrl=""
+            layoutVariant={currentTheme.layoutVariant}
           />
           <AudioPlayer audioUrl="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" />
 
