@@ -1,7 +1,6 @@
 // apps/web/src/components/ThemeEngine.tsx
 import React, { useEffect, useState } from 'react';
-import { THEME_REGISTRY, ThemeConfig } from './ThemeRegistry';
-
+import { THEME_REGISTRY } from './ThemeRegistry';
 interface ThemeEngineProps {
   themeId: string;
   children: React.ReactNode;
