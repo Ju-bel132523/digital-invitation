@@ -6,13 +6,14 @@
     "apps/api",
     "apps/web"
   ],
-  "scripts": { "devDependencies": {
-  "wrangler": "^4.0.0"
-},
+  "scripts": {
     "dev:api": "bun --cwd apps/api dev",
     "dev:web": "bun --cwd apps/web dev",
     "build:api": "bun --cwd apps/api build",
     "build:web": "bun --cwd apps/web build",
     "build": "bun --cwd apps/web build"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }
