@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { OpeningCover } from './components/OpeningCover';
 import { ThemeEngine } from './components/ThemeEngine';
 import { THEME_REGISTRY } from './components/ThemeRegistry';
