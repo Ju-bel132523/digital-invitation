@@ -7,9 +7,10 @@
     "apps/web"
   ],
   "scripts": {
-    "dev:api": "npm run dev --workspace=apps/api",
-    "dev:web": "npm run dev --workspace=apps/web",
-    "build:api": "npm run build --workspace=apps/api",
-    "build:web": "npm run build --workspace=apps/web"
+    "dev:api": "bun --cwd apps/api dev",
+    "dev:web": "bun --cwd apps/web dev",
+    "build:api": "bun --cwd apps/api build",
+    "build:web": "bun --cwd apps/web build",
+    "build": "bun --cwd apps/web build"
   }
 }
