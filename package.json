@@ -6,7 +6,9 @@
     "apps/api",
     "apps/web"
   ],
-  "scripts": {
+  "scripts": { "devDependencies": {
+  "wrangler": "^4.0.0"
+},
     "dev:api": "bun --cwd apps/api dev",
     "dev:web": "bun --cwd apps/web dev",
     "build:api": "bun --cwd apps/api build",
