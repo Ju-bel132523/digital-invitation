@@ -9,6 +9,7 @@ export interface EventConfig {
   ceremonyLocationName: string;
   ceremonyAddress: string;
   ceremonyMapsUrl: string;
+  receptionDate: string;
   receptionStartTime: string;
   receptionEndTime: string;
   receptionLocationName: string;
@@ -31,7 +32,7 @@ export interface EventConfig {
 }
 
 interface InvitationContentProps {
-  token: string;
+  token?: string;
   guestName: string;
   coupleName: string;
   eventConfig: EventConfig;
@@ -40,6 +41,33 @@ interface InvitationContentProps {
 }
 
 type Status = 'idle' | 'sending' | 'ok' | 'error';
+
+const PLACEHOLDER =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='400' height='400' fill='%23e5e7eb'/></svg>";
+
+function formatDate(value: string) {
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return value;
+  return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+const EventCard = (props: { title: string; date: string; time: string; name: string; address: string; mapsUrl: string }) => (
+  <div className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-3xl p-6 text-center space-y-2 shadow-sm">
+    <h3 className="font-[family-name:var(--font-title)] text-xl text-[var(--theme-primary)]">{props.title}</h3>
+    <p className="text-sm text-[var(--theme-text)]">{props.date}</p>
+    <p className="text-sm text-[var(--theme-text-muted)]">{props.time}</p>
+    <p className="text-sm font-semibold text-[var(--theme-text)]">{props.name}</p>
+    <p className="text-xs text-[var(--theme-text-muted)]">{props.address}</p>
+    <a
+      href={props.mapsUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-block mt-2 text-xs px-4 py-2 rounded-full bg-[var(--theme-primary)] text-white"
+    >
+      Buka Maps
+    </a>
+  </div>
+);
 
 export const InvitationContent = ({
   token,
@@ -56,6 +84,7 @@ export const InvitationContent = ({
 
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
+    if (!token) return;
     setStatus('sending');
     try {
       const res = await fetch(`${apiBaseUrl}/api/rsvp/submit`, {
@@ -70,30 +99,8 @@ export const InvitationContent = ({
     }
   };
 
-  const dateLabel = new Date(e.ceremonyDate).toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-
-  const EventCard = (props: { title: string; time: string; name: string; address: string; mapsUrl: string }) => (
-    <div className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-3xl p-6 text-center space-y-2 shadow-sm">
-      <h3 className="font-[family-name:var(--font-title)] text-xl text-[var(--theme-primary)]">{props.title}</h3>
-      <p className="text-sm text-[var(--theme-text)]">{dateLabel}</p>
-      <p className="text-sm text-[var(--theme-text-muted)]">{props.time}</p>
-      <p className="text-sm font-semibold text-[var(--theme-text)]">{props.name}</p>
-      <p className="text-xs text-[var(--theme-text-muted)]">{props.address}</p>
-      <a
-        href={props.mapsUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-block mt-2 text-xs px-4 py-2 rounded-full bg-[var(--theme-primary)] text-white"
-      >
-        Buka Maps
-      </a>
-    </div>
-  );
+  const dateLabel = formatDate(e.ceremonyDate);
+  const receptionDateLabel = formatDate(e.receptionDate);
 
   return (
     <main className="max-w-3xl mx-auto px-6 py-16 space-y-20 font-[family-name:var(--font-body)] text-[var(--theme-text)]">
@@ -104,10 +111,12 @@ export const InvitationContent = ({
         <p className="text-xs text-[var(--theme-text-muted)]">Kepada Yth. {guestName}</p>
       </section>
 
+      {e.quoteText && (
       <section className="text-center space-y-3 max-w-xl mx-auto">
         <p className="text-sm italic leading-relaxed text-[var(--theme-text-muted)]">{e.quoteText}</p>
         <p className="text-xs font-semibold text-[var(--theme-primary)]">{e.quoteSource}</p>
       </section>
+      )}
 
       <CoupleLayout
         variant={layoutVariant}
@@ -116,7 +125,7 @@ export const InvitationContent = ({
           nickName: e.groomNickName,
           fatherName: e.groomFatherName,
           motherName: e.groomMotherName,
-          photoUrl: e.groomPhoto,
+          photoUrl: e.groomPhoto || PLACEHOLDER,
           instagram: e.groomInstagram,
         }}
         bride={{
@@ -124,7 +133,7 @@ export const InvitationContent = ({
           nickName: e.brideNickName,
           fatherName: e.brideFatherName,
           motherName: e.brideMotherName,
-          photoUrl: e.bridePhoto,
+          photoUrl: e.bridePhoto || PLACEHOLDER,
           instagram: e.brideInstagram,
         }}
       />
@@ -132,6 +141,7 @@ export const InvitationContent = ({
       <section className="grid md:grid-cols-2 gap-6">
         <EventCard
           title="Akad Nikah"
+          date={dateLabel}
           time={`${e.ceremonyStartTime} - ${e.ceremonyEndTime} WIB`}
           name={e.ceremonyLocationName}
           address={e.ceremonyAddress}
@@ -139,6 +149,7 @@ export const InvitationContent = ({
         />
         <EventCard
           title="Resepsi"
+          date={receptionDateLabel}
           time={`${e.receptionStartTime} - ${e.receptionEndTime} WIB`}
           name={e.receptionLocationName}
           address={e.receptionAddress}
@@ -146,6 +157,7 @@ export const InvitationContent = ({
         />
       </section>
 
+      {token && (
       <section className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-3xl p-6 space-y-4">
         <h2 className="font-[family-name:var(--font-title)] text-2xl text-center text-[var(--theme-primary)]">RSVP</h2>
         {status === 'ok' ? (
@@ -191,6 +203,7 @@ export const InvitationContent = ({
           </form>
         )}
       </section>
+      )}
 
       <footer className="text-center text-xs text-[var(--theme-text-muted)]">
         Terima kasih atas doa dan kehadiran Anda.
