@@ -1,54 +1,100 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { OpeningCover } from './components/OpeningCover';
 import { ThemeEngine } from './components/ThemeEngine';
 import { THEME_REGISTRY } from './components/ThemeRegistry';
 import { InvitationContent } from './components/InvitationContent';
+import type { EventConfig } from './components/InvitationContent';
 import { AudioPlayer } from './components/AudioPlayer';
+import { TEMPLATES } from './templates';
+
+interface InvitationData {
+  success: boolean;
+  error?: string;
+  coupleName: string;
+  themeId: string;
+  audioUrl: string | null;
+  guest: { name: string; token: string } | null;
+  eventConfig: EventConfig;
+}
+
+function parseUrl() {
+  const parts = window.location.pathname.split('/').filter(Boolean);
+  if (parts[0] !== 'i' || !parts[1]) return null;
+  const params = new URLSearchParams(window.location.search);
+  return {
+    slug: decodeURIComponent(parts[1]),
+    token: parts[2] ? decodeURIComponent(parts[2]) : undefined,
+    guestFromQuery: params.get('to'),
+    themeOverride: params.get('theme'),
+  };
+}
+
+function formatDate(value: string) {
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return value;
+  return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+const Message = ({ text }: { text: string }) => (
+  <div className="min-h-screen flex items-center justify-center p-8 text-center text-sm text-gray-600">
+    {text}
+  </div>
+);
 
 export default function App() {
+  const route = parseUrl();
   const [opened, setOpened] = useState(false);
-  const [themeId, setThemeId] = useState('elegant-luxury'); // default theme
+  const [data, setData] = useState<InvitationData | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const guestName = "John Doe & Partner";
-  const coupleName = "Adrian & Bianca";
-  const weddingDate = "Sabtu, 12 Oktober 2024";
+  useEffect(() => {
+    if (!route) return;
+    const query = route.token ? `?token=${encodeURIComponent(route.token)}` : '';
+    fetch(`/api/invitation/${encodeURIComponent(route.slug)}${query}`)
+      .then((res) => res.json())
+      .then((json: InvitationData) => {
+        if (json.success) setData(json);
+        else setError(json.error || 'Undangan tidak ditemukan');
+      })
+      .catch(() => setError('Gagal memuat undangan. Coba lagi.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const defaultEventConfig = {
-    ceremonyDate: "2024-10-12T08:00:00",
-    ceremonyStartTime: "08:00",
-    ceremonyEndTime: "10:00",
-    ceremonyLocationName: "Masjid Agung Baiturrahman",
-    ceremonyAddress: "Jl. Jenderal Sudirman No. 45, Jakarta Selatan",
-    ceremonyMapsUrl: "https://maps.google.com",
-    receptionStartTime: "11:00",
-    receptionEndTime: "14:00",
-    receptionLocationName: "Grand Ballroom Hotel Mulia",
-    receptionAddress: "Jl. Asia Afrika, Senayan, Jakarta Pusat",
-    receptionMapsUrl: "https://maps.google.com",
-    groomFullName: "Adrian Pratama, S.T.",
-    groomNickName: "Adrian",
-    groomFatherName: "H. Budi Pratama",
-    groomMotherName: "Hj. Siti Aminah",
-    groomPhoto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400",
-    groomInstagram: "adrian_pratama",
-    brideFullName: "Bianca Clarissa, M.B.A.",
-    brideNickName: "Bianca",
-    brideFatherName: "Ir. Ahmad Wijaya",
-    brideMotherName: "Hj. Ratna Sari",
-    bridePhoto: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400",
-    brideInstagram: "bianca_clarissa",
-    quoteText: "Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.",
-    quoteSource: "QS. Ar-Rum: 21"
-  };
+  if (!route) return <Message text="Buka undangan lewat link yang dikirim kepada Anda." />;
+  if (error) return <Message text={error} />;
+  if (!data) return <Message text="Memuat undangan..." />;
 
+  const known = (id: string) => !!(THEME_REGISTRY[id] || TEMPLATES[id]);
+  const themeId = route.themeOverride && known(route.themeOverride) ? route.themeOverride : data.themeId;
+  const guestName = data.guest?.name || route.guestFromQuery || 'Tamu Undangan';
+
+  // Template baru (satu file per template)
+  const Template = TEMPLATES[themeId];
+  if (Template) {
+    return (
+      <>
+        <Template
+          coupleName={data.coupleName}
+          guestName={guestName}
+          token={data.guest?.token}
+          eventConfig={data.eventConfig}
+          apiBaseUrl=""
+          onOpen={() => setOpened(true)}
+        />
+        {opened && data.audioUrl && <AudioPlayer audioUrl={data.audioUrl} />}
+      </>
+    );
+  }
+
+  // Tema lama (ThemeRegistry)
   const currentTheme = THEME_REGISTRY[themeId] || THEME_REGISTRY['elegant-luxury'];
 
   return (
     <>
       <OpeningCover
         guestName={guestName}
-        coupleName={coupleName}
-        weddingDate={weddingDate}
+        coupleName={data.coupleName}
+        weddingDate={formatDate(data.eventConfig.ceremonyDate)}
         onOpen={() => setOpened(true)}
         themeColors={{
           primary: currentTheme.colors.primary,
@@ -60,28 +106,14 @@ export default function App() {
       {opened && (
         <ThemeEngine themeId={themeId}>
           <InvitationContent
-            token="guest-token-abc"
+            token={data.guest?.token}
             guestName={guestName}
-            coupleName={coupleName}
-            eventConfig={defaultEventConfig}
+            coupleName={data.coupleName}
+            eventConfig={data.eventConfig}
             apiBaseUrl=""
             layoutVariant={currentTheme.layoutVariant}
           />
-          <AudioPlayer audioUrl="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" />
-
-          {/* Theme Selector Widget di Pojok Kiri Bawah (Hanya untuk preview testing template) */}
-          <div className="fixed bottom-6 left-6 z-40 bg-white/90 backdrop-blur-md p-3 rounded-2xl shadow-xl border border-amber-200/50 flex flex-col gap-1.5 max-w-[200px]">
-            <p className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">Pilih Template (Demo):</p>
-            <select
-              value={themeId}
-              onChange={(e) => setThemeId(e.target.value)}
-              className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-1.5 text-amber-950 font-medium outline-none"
-            >
-              {Object.keys(THEME_REGISTRY).map((key) => (
-                <option key={key} value={key}>{THEME_REGISTRY[key].name}</option>
-              ))}
-            </select>
-          </div>
+          {data.audioUrl && <AudioPlayer audioUrl={data.audioUrl} />}
         </ThemeEngine>
       )}
     </>
