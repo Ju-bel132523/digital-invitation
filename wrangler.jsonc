@@ -1,8 +1,17 @@
 {
   "name": "digital-invitation",
-  "compatibility_date": "2024-12-01",
+  "main": "apps/api/src/index.ts",
+  "compatibility_date": "2025-06-01",
   "assets": {
     "directory": "./apps/web/dist",
-    "not_found_handling": "single-page-application"
-  }
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wedding_db",
+      "database_id": "b34214f2-0337-44d0-863a-3184d77bb0ce"
+    }
+  ]
 }
